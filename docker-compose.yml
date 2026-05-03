@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: habitbuilder-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: habitbuilder
+      POSTGRES_PASSWORD: habitbuilder
+      POSTGRES_DB: habitbuilder
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U habitbuilder -d habitbuilder"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: habitbuilder-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://habitbuilder:habitbuilder@postgres:5432/habitbuilder?schema=public
+      JWT_SECRET: replace-this-with-a-long-random-secret
+      JWT_EXPIRES_IN: 5m
+      CORS_ORIGINS: http://localhost:4000,http://127.0.0.1:4000,http://localhost:5173,http://127.0.0.1:5173,https://alexdandy77.github.io
+      DEMO_TOKEN_ENABLED: "true"
+    ports:
+      - "4000:4000"
+
+volumes:
+  postgres_data:
