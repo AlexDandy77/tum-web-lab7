@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Category {
+  health
+  fitness
+  learning
+  mindfulness
+  productivity
+  social
+  other
+}
+
+enum Frequency {
+  daily
+  weekly
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  habits       Habit[]
+
+  @@map("users")
+}
+
+model Habit {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  name        String       @db.VarChar(120)
+  description String       @default("") @db.VarChar(500)
+  category    Category
+  frequency   Frequency
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Date
+  liked       Boolean      @default(false)
+  archivedAt  DateTime?    @map("archived_at") @db.Date
+  sortOrder   Int          @default(0) @map("sort_order")
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completions Completion[]
+
+  @@index([userId, archivedAt, sortOrder])
+  @@index([userId, sortOrder])
+  @@map("habits")
+}
+
+model Completion {
+  id          String   @id @default(uuid()) @db.Uuid
+  habitId     String   @map("habit_id") @db.Uuid
+  completedAt DateTime @map("completed_at") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+  habit       Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, completedAt])
+  @@index([habitId, completedAt])
+  @@map("completions")
+}
